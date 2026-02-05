@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0A0E1A">
+    <title>LifeFlow Advanced - Holistic Life Planner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr) !important;
+                gap: 8px !important;
+            }
+            .calendar-grid {
+                gap: 4px !important;
+            }
+            .calendar-day {
+                min-height: 40px !important;
+                padding: 8px 4px !important;
+                font-size: 12px !important;
+            }
+            .dimension-card {
+                padding: 16px !important;
+            }
+            .habit-item {
+                padding: 10px !important;
+            }
+            .modal {
+                padding: 16px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const defaultDimensions = [
+            {id:1,name:"Health & Fitness",icon:"💪",color:"#27AE60",weeklyGoal:14,habits:[
+                {id:101,name:"Morning Movement",duration:15,frequency:"DAILY",reminder:null},
+                {id:102,name:"Healthy Nutrition",duration:10,frequency:"DAILY",reminder:null},
+                {id:103,name:"Quality Sleep",duration:20,frequency:"DAILY",reminder:null}
+            ]},
+            {id:2,name:"Intellectual Life",icon:"📚",color:"#3498DB",weeklyGoal:7,habits:[
+                {id:201,name:"Deep Reading",duration:30,frequency:"DAILY",reminder:null},
+                {id:202,name:"Learn Something New",duration:20,frequency:"WEEKLY",reminder:null}
+            ]},
+            {id:3,name:"Emotional Life",icon:"❤️",color:"#E74C3C",weeklyGoal:7,habits:[
+                {id:301,name:"Emotional Check-in",duration:10,frequency:"DAILY",reminder:null},
+                {id:302,name:"Gratitude Practice",duration:5,frequency:"DAILY",reminder:null}
+            ]},
+            {id:4,name:"Character",icon:"🎯",color:"#9B59B6",weeklyGoal:5,habits:[
+                {id:401,name:"Values Alignment",duration:15,frequency:"WEEKLY",reminder:null},
+                {id:402,name:"Act with Integrity",duration:10,frequency:"DAILY",reminder:null}
+            ]},
+            {id:5,name:"Spiritual Life",icon:"🧘",color:"#F39C12",weeklyGoal:10,habits:[
+                {id:501,name:"Meditation/Prayer",duration:20,frequency:"DAILY",reminder:null},
+                {id:502,name:"Spiritual Reading",duration:15,frequency:"DAILY",reminder:null}
+            ]},
+            {id:6,name:"Love Relationship",icon:"💑",color:"#E91E63",weeklyGoal:8,habits:[
+                {id:601,name:"Quality Time Together",duration:30,frequency:"DAILY",reminder:null},
+                {id:602,name:"Date Night",duration:120,frequency:"WEEKLY",reminder:null}
+            ]},
+            {id:7,name:"Parenting",icon:"👨‍👩‍👧‍👦",color:"#FF9800",weeklyGoal:8,habits:[
+                {id:701,name:"Present Parenting",duration:30,frequency:"DAILY",reminder:null},
+                {id:702,name:"Teaching Moment",duration:15,frequency:"WEEKLY",reminder:null}
+            ]},
+            {id:8,name:"Social Life",icon:"☕",color:"#795548",weeklyGoal:3,habits:[
+                {id:801,name:"Reach Out to Friend",duration:10,frequency:"WEEKLY",reminder:null},
+                {id:802,name:"Social Gathering",duration:120,frequency:"MONTHLY",reminder:null}
+            ]},
+            {id:9,name:"Financial Life",icon:"💰",color:"#4CAF50",weeklyGoal:2,habits:[
+                {id:901,name:"Financial Review",duration:20,frequency:"WEEKLY",reminder:null},
+                {id:902,name:"Budget Check",duration:15,frequency:"WEEKLY",reminder:null}
+            ]},
+            {id:10,name:"Career",icon:"🚀",color:"#00BCD4",weeklyGoal:12,habits:[
+                {id:1001,name:"High-Impact Work",duration:60,frequency:"DAILY",reminder:null},
+                {id:1002,name:"Skill Development",duration:30,frequency:"WEEKLY",reminder:null}
+            ]},
+            {id:11,name:"Quality of Life",icon:"🎨",color:"#673AB7",weeklyGoal:4,habits:[
+                {id:1101,name:"Hobby Activity",duration:45,frequency:"WEEKLY",reminder:null},
+                {id:1102,name:"Environment Care",duration:20,frequency:"WEEKLY",reminder:null}
+            ]},
+            {id:12,name:"Life Vision",icon:"🌟",color:"#FFC107",weeklyGoal:3,habits:[
+                {id:1201,name:"Vision Review",duration:30,frequency:"MONTHLY",reminder:null},
+                {id:1202,name:"Goal Progress",duration:20,frequency:"WEEKLY",reminder:null}
+            ]}
+        ];
+
+        function App() {
+            const [dimensions, setDimensions] = useState([]);
+            const [view, setView] = useState('all');
+            const [tab, setTab] = useState('habits');
+            const [history, setHistory] = useState([]);
+            const [showSettings, setShowSettings] = useState(false);
+            const [editingHabit, setEditingHabit] = useState(null);
+            const [editingDimension, setEditingDimension] = useState(null);
+            const [showNoteModal, setShowNoteModal] = useState(null);
+            const [noteText, setNoteText] = useState('');
+            const [showAddHabit, setShowAddHabit] = useState(null);
+            const [showAddDimension, setShowAddDimension] = useState(false);
+            const [currentMonth, setCurrentMonth] = useState(new Date());
+
+            // Visual toast notification function
+            const showToast = (message, time) => {
+                const toast = document.createElement('div');
+                toast.innerHTML = `
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <div style="font-size:32px;">💪</div>
+                        <div>
+                            <div style="font-weight:700;font-size:16px;margin-bottom:4px;">LifeFlow Reminder</div>
+                            <div style="font-size:14px;">${message}</div>
+                            ${time ? `<div style="font-size:12px;color:#8A93B8;margin-top:4px;">Scheduled for ${time}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+                toast.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: linear-gradient(135deg, #00D9B3, #FF6B9D);
+                    color: white;
+                    padding: 20px 24px;
+                    border-radius: 16px;
+                    box-shadow: 0 10px 40px rgba(0,217,179,0.6);
+                    z-index: 9999;
+                    animation: slideIn 0.3s ease-out, pulse 2s ease-in-out infinite;
+                    cursor: pointer;
+                    max-width: 400px;
+                `;
+                
+                // Add animations
+                const style = document.createElement('style');
+                style.textContent = `
+                    @keyframes slideIn {
+                        from { transform: translateX(400px); opacity: 0; }
+                        to { transform: translateX(0); opacity: 1; }
+                    }
+                    @keyframes pulse {
+                        0%, 100% { box-shadow: 0 10px 40px rgba(0,217,179,0.6); }
+                        50% { box-shadow: 0 10px 60px rgba(0,217,179,0.8); }
+                    }
+                `;
+                document.head.appendChild(style);
+                
+                document.body.appendChild(toast);
+                
+                // Remove on click
+                toast.onclick = () => {
+                    toast.style.animation = 'slideIn 0.3s ease-out reverse';
+                    setTimeout(() => toast.remove(), 300);
+                };
+                
+                // Auto-remove after 8 seconds
+                setTimeout(() => {
+                    toast.style.animation = 'slideIn 0.3s ease-out reverse';
+                    setTimeout(() => toast.remove(), 300);
+                }, 8000);
+            };
+
+            useEffect(() => {
+                const savedDimensions = localStorage.getItem('lifeflowDimensions');
+                if (savedDimensions) {
+                    try {
+                        setDimensions(JSON.parse(savedDimensions));
+                    } catch (e) {
+                        setDimensions(defaultDimensions);
+                    }
+                } else {
+                    setDimensions(defaultDimensions);
+                }
+
+                const saved = localStorage.getItem('lifeflowHistory');
+                if (saved) {
+                    try {
+                        setHistory(JSON.parse(saved));
+                    } catch (e) {
+                        console.error('Error loading history:', e);
+                    }
+                }
+
+                // Request notification permission
+                if ('Notification' in window && Notification.permission === 'default') {
+                    Notification.requestPermission();
+                }
+            }, []);
+
+            // Separate effect for reminder checks to avoid flickering
+            useEffect(() => {
+                const checkReminders = () => {
+                    const now = new Date();
+                    const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                    const today = now.toDateString();
+
+                    console.log('Checking reminders at:', currentTime);
+
+                    dimensions.forEach(dim => {
+                        dim.habits.forEach(habit => {
+                            if (habit.reminder) {
+                                console.log(`Habit: ${habit.name}, Reminder: ${habit.reminder}, Current: ${currentTime}`);
+                                
+                                if (habit.reminder === currentTime) {
+                                    // Check if already completed today
+                                    const completed = history.some(h => h.habitId === habit.id && h.date === today);
+                                    
+                                    console.log(`Match found! ${habit.name}, Completed: ${completed}`);
+                                    
+                                    if (!completed) {
+                                        // Play sound
+                                        const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZSA0PVq3m7rlhGAk+ldf0z3osBSh+zPLaizsIGGS57OihUBELTKXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8Q==');
+                                        audio.play().catch(e => console.log('Audio play failed:', e));
+
+                                        // Show visual toast notification (always works!)
+                                        showToast(`⏰ Time for: ${habit.name}`, habit.reminder);
+                                    }
+                                }
+                            }
+                        });
+                    });
+                };
+
+                // Only set up interval if we have dimensions loaded
+                if (dimensions.length > 0) {
+                    // Check immediately on load
+                    checkReminders();
+                    // Then check every 10 seconds (more reliable than every minute)
+                    const interval = setInterval(checkReminders, 10000);
+                    return () => clearInterval(interval);
+                }
+            }, [dimensions, history]);
+
+            useEffect(() => {
+                localStorage.setItem('lifeflowHistory', JSON.stringify(history));
+            }, [history]);
+
+            useEffect(() => {
+                localStorage.setItem('lifeflowDimensions', JSON.stringify(dimensions));
+            }, [dimensions]);
+
+            const toggleHabit = (habitId) => {
+                const today = new Date().toDateString();
+                const exists = history.find(h => h.habitId === habitId && h.date === today);
+                
+                if (exists) {
+                    setHistory(history.filter(h => !(h.habitId === habitId && h.date === today)));
+                } else {
+                    setShowNoteModal(habitId);
+                }
+            };
+
+            const saveHabitCompletion = () => {
+                const today = new Date().toDateString();
+                setHistory([...history, {
+                    habitId: showNoteModal, 
+                    date: today, 
+                    timestamp: Date.now(),
+                    note: noteText
+                }]);
+                setShowNoteModal(null);
+                setNoteText('');
+            };
+
+            const calculateStreak = (habitId) => {
+                const sortedHistory = history
+                    .filter(h => h.habitId === habitId)
+                    .sort((a, b) => new Date(b.date) - new Date(a.date));
+                
+                if (sortedHistory.length === 0) return 0;
+
+                let streak = 0;
+                let currentDate = new Date();
+                currentDate.setHours(0, 0, 0, 0);
+
+                for (let i = 0; i < sortedHistory.length; i++) {
+                    const histDate = new Date(sortedHistory[i].date);
+                    histDate.setHours(0, 0, 0, 0);
+                    
+                    const expectedDate = new Date(currentDate);
+                    expectedDate.setDate(expectedDate.getDate() - i);
+                    
+                    if (histDate.getTime() === expectedDate.getTime()) {
+                        streak++;
+                    } else {
+                        break;
+                    }
+                }
+
+                return streak;
+            };
+
+            const getWeeklyProgress = (dimension) => {
+                // Get start of current week (Monday)
+                const now = new Date();
+                const dayOfWeek = now.getDay();
+                const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+                const weekStart = new Date(now);
+                weekStart.setDate(now.getDate() + diffToMonday);
+                weekStart.setHours(0, 0, 0, 0);
+
+                // Count completions this week for this dimension's habits
+                const habitIds = dimension.habits.map(h => h.id);
+                const weeklyCompletions = history.filter(h => {
+                    if (!habitIds.includes(h.habitId)) return false;
+                    const completionDate = new Date(h.date);
+                    return completionDate >= weekStart;
+                }).length;
+
+                return {
+                    current: weeklyCompletions,
+                    goal: dimension.weeklyGoal || 0,
+                    percentage: dimension.weeklyGoal ? Math.round((weeklyCompletions / dimension.weeklyGoal) * 100) : 0
+                };
+            };
+
+            const getCalendarDays = () => {
+                const year = currentMonth.getFullYear();
+                const month = currentMonth.getMonth();
+                
+                const firstDay = new Date(year, month, 1);
+                const lastDay = new Date(year, month + 1, 0);
+                
+                const startDate = new Date(firstDay);
+                const dayOfWeek = startDate.getDay();
+                const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+                startDate.setDate(startDate.getDate() + diff);
+                
+                const days = [];
+                const currentDate = new Date(startDate);
+                
+                while (currentDate <= lastDay || currentDate.getMonth() === month) {
+                    days.push(new Date(currentDate));
+                    currentDate.setDate(currentDate.getDate() + 1);
+                    if (days.length >= 42) break;
+                }
+                
+                return days;
+            };
+
+            const getCompletionsForDay = (date) => {
+                const dateString = date.toDateString();
+                return history.filter(h => h.date === dateString).length;
+            };
+
+            const changeMonth = (direction) => {
+                const newMonth = new Date(currentMonth);
+                newMonth.setMonth(newMonth.getMonth() + direction);
+                setCurrentMonth(newMonth);
+            };
+
+            const exportData = () => {
+                const data = JSON.stringify({
+                    version:'2.0',
+                    history,
+                    dimensions
+                }, null, 2);
+                const blob = new Blob([data], {type:'application/json'});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `lifeflow-${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                alert('✅ Backup exported!');
+                setShowSettings(false);
+            };
+
+            const importData = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        if (confirm('Import backup? This will replace current data.')) {
+                            setHistory(data.history || []);
+                            if (data.dimensions) {
+                                setDimensions(data.dimensions);
+                            }
+                            alert('✅ Imported successfully!');
+                            setShowSettings(false);
+                        }
+                    } catch(err) {
+                        alert('❌ Invalid file format');
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            };
+
+            const updateHabit = (dimId, habitId, updates) => {
+                setDimensions(dimensions.map(dim => {
+                    if (dim.id === dimId) {
+                        return {
+                            ...dim,
+                            habits: dim.habits.map(h => 
+                                h.id === habitId ? {...h, ...updates} : h
+                            )
+                        };
+                    }
+                    return dim;
+                }));
+                setEditingHabit(null);
+            };
+
+            const deleteHabit = (dimId, habitId) => {
+                if (confirm('Delete this habit? This will also remove its history.')) {
+                    setDimensions(dimensions.map(dim => {
+                        if (dim.id === dimId) {
+                            return {
+                                ...dim,
+                                habits: dim.habits.filter(h => h.id !== habitId)
+                            };
+                        }
+                        return dim;
+                    }));
+                    setHistory(history.filter(h => h.habitId !== habitId));
+                }
+            };
+
+            const addHabit = (dimId, habitData) => {
+                const newHabitId = Math.max(...dimensions.flatMap(d => d.habits.map(h => h.id))) + 1;
+                setDimensions(dimensions.map(dim => {
+                    if (dim.id === dimId) {
+                        return {
+                            ...dim,
+                            habits: [...dim.habits, {id: newHabitId, ...habitData}]
+                        };
+                    }
+                    return dim;
+                }));
+                setShowAddHabit(null);
+            };
+
+            const updateDimension = (dimId, updates) => {
+                setDimensions(dimensions.map(dim => 
+                    dim.id === dimId ? {...dim, ...updates} : dim
+                ));
+                setEditingDimension(null);
+            };
+
+            const deleteDimension = (dimId) => {
+                if (confirm('Delete this dimension? This will also delete all its habits and history.')) {
+                    const habitIds = dimensions.find(d => d.id === dimId)?.habits.map(h => h.id) || [];
+                    setDimensions(dimensions.filter(d => d.id !== dimId));
+                    setHistory(history.filter(h => !habitIds.includes(h.habitId)));
+                }
+            };
+
+            const addDimension = (dimData) => {
+                const newDimId = Math.max(...dimensions.map(d => d.id)) + 1;
+                setDimensions([...dimensions, {id: newDimId, habits: [], ...dimData}]);
+                setShowAddDimension(false);
+            };
+
+            const filteredDimensions = view === 'today' 
+                ? dimensions.filter(d => d.habits.some(h => h.frequency === 'DAILY'))
+                : dimensions;
+
+            const today = new Date().toDateString();
+            const completedToday = history.filter(h => h.date === today).length;
+
+            return (
+                <div style={{fontFamily:'Poppins,sans-serif',background:'#0A0E1A',color:'white',minHeight:'100vh',paddingBottom:'100px'}}>
+                    <div style={{maxWidth:'640px',margin:'0 auto',padding:'20px'}}>
+                        <div style={{marginBottom:'30px'}}>
+                            <h1 style={{fontSize:'32px',fontWeight:'800',background:'linear-gradient(135deg,#00D9B3,#FF6B9D)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',backgroundClip:'text',marginBottom:'8px'}}>LifeFlow Advanced</h1>
+                            <p style={{color:'#8A93B8',fontSize:'14px'}}>Building a life of intention and balance</p>
+                        </div>
+
+                        <div className="stats-grid" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'12px',marginBottom:'30px'}}>
+                            <div style={{background:'#151B2E',borderRadius:'16px',padding:'20px',textAlign:'center'}}>
+                                <div style={{fontSize:'28px',fontWeight:'700',background:'linear-gradient(135deg,#00D9B3,#FFC145)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',backgroundClip:'text'}}>{completedToday}</div>
+                                <div style={{fontSize:'12px',color:'#8A93B8',textTransform:'uppercase'}}>Today</div>
+                            </div>
+                            <div style={{background:'#151B2E',borderRadius:'16px',padding:'20px',textAlign:'center'}}>
+                                <div style={{fontSize:'28px',fontWeight:'700',background:'linear-gradient(135deg,#00D9B3,#FFC145)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',backgroundClip:'text'}}>{history.length}</div>
+                                <div style={{fontSize:'12px',color:'#8A93B8',textTransform:'uppercase'}}>Total</div>
+                            </div>
+                            <div style={{background:'#151B2E',borderRadius:'16px',padding:'20px',textAlign:'center'}}>
+                                <div style={{fontSize:'28px',fontWeight:'700',background:'linear-gradient(135deg,#00D9B3,#FFC145)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',backgroundClip:'text'}}>{dimensions.length}</div>
+                                <div style={{fontSize:'12px',color:'#8A93B8',textTransform:'uppercase'}}>Dimensions</div>
+                            </div>
+                        </div>
+
+                        {tab === 'habits' && (
+                            <>
+                                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'16px'}}>
+                                    <h2 style={{fontSize:'22px',fontWeight:'700'}}>Life Dimensions</h2>
+                                    <div style={{display:'flex',gap:'6px'}}>
+                                        <div style={{display:'flex',gap:'6px',background:'#151B2E',padding:'4px',borderRadius:'12px'}}>
+                                            <button onClick={() => setView('all')} style={{padding:'8px 16px',border:'none',background:view==='all'?'linear-gradient(135deg,#00D9B3,#FF6B9D)':'transparent',color:'white',borderRadius:'8px',cursor:'pointer',fontSize:'13px',fontWeight:'600'}}>All</button>
+                                            <button onClick={() => setView('today')} style={{padding:'8px 16px',border:'none',background:view==='today'?'linear-gradient(135deg,#00D9B3,#FF6B9D)':'transparent',color:'white',borderRadius:'8px',cursor:'pointer',fontSize:'13px',fontWeight:'600'}}>Today</button>
+                                        </div>
+                                        <button onClick={() => setShowAddDimension(true)} style={{padding:'8px 16px',border:'none',background:'#151B2E',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'13px',fontWeight:'600'}}>+ Dimension</button>
+                                    </div>
+                                </div>
+
+                                {filteredDimensions.map(dim => {
+                                    const completedCount = dim.habits.filter(h => history.some(hist => hist.habitId === h.id && hist.date === today)).length;
+                                    const weeklyProgress = getWeeklyProgress(dim);
+                                    
+                                    return (
+                                        <div key={dim.id} className="dimension-card" style={{background:'#151B2E',borderRadius:'20px',padding:'24px',marginBottom:'16px'}}>
+                                            <div style={{display:'flex',justifyContent:'space-between',marginBottom:'16px'}}>
+                                                <div style={{display:'flex',alignItems:'center',gap:'12px'}}>
+                                                    <div style={{width:'50px',height:'50px',background:dim.color || 'linear-gradient(135deg,#00D9B3,#FF6B9D)',borderRadius:'14px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'24px'}}>{dim.icon}</div>
+                                                    <div>
+                                                        <h3 style={{fontSize:'20px',fontWeight:'700',marginBottom:'4px'}}>{dim.name}</h3>
+                                                        <div style={{display:'flex',gap:'8px'}}>
+                                                            <div style={{padding:'4px 8px',background:'#1E2740',borderRadius:'6px',fontSize:'11px',fontWeight:'600',display:'inline-block'}}>Today: {completedCount}/{dim.habits.length}</div>
+                                                            {dim.weeklyGoal && (
+                                                                <div style={{padding:'4px 8px',background:weeklyProgress.current >= weeklyProgress.goal ? '#27AE60' : '#1E2740',borderRadius:'6px',fontSize:'11px',fontWeight:'600',display:'inline-block'}}>
+                                                                    Week: {weeklyProgress.current}/{weeklyProgress.goal} {weeklyProgress.current >= weeklyProgress.goal && '✓'}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div style={{display:'flex',gap:'8px'}}>
+                                                    <button onClick={() => setEditingDimension(dim)} style={{padding:'8px 12px',border:'none',background:'#1E2740',color:'white',borderRadius:'8px',cursor:'pointer',fontSize:'12px'}}>✏️</button>
+                                                    <button onClick={() => setShowAddHabit(dim.id)} style={{padding:'8px 12px',border:'none',background:'#1E2740',color:'white',borderRadius:'8px',cursor:'pointer',fontSize:'12px'}}>+</button>
+                                                </div>
+                                            </div>
+                                            <div style={{marginTop:'16px'}}>
+                                                {dim.habits.map((h,i) => {
+                                                    const done = history.some(hist => hist.habitId === h.id && hist.date === today);
+                                                    const streak = calculateStreak(h.id);
+                                                    return (
+                                                        <div key={h.id} style={{padding:'12px',background:'#0A0E1A',borderRadius:'12px',marginBottom:'8px'}}>
+                                                            <div style={{display:'flex',alignItems:'center',gap:'12px'}}>
+                                                                <div onClick={() => toggleHabit(h.id)} style={{width:'32px',height:'32px',background:done?'linear-gradient(135deg,#27AE60,#2ECC71)':'linear-gradient(135deg,#00D9B3,#FF6B9D)',borderRadius:'8px',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:'700',fontSize:'14px',cursor:'pointer',flexShrink:0}}>{done?'✓':i+1}</div>
+                                                                <div style={{flex:1}}>
+                                                                    <div style={{fontWeight:'600',fontSize:'15px'}}>{h.name}</div>
+                                                                    <div style={{fontSize:'12px',color:'#8A93B8',display:'flex',alignItems:'center',gap:'8px',flexWrap:'wrap'}}>
+                                                                        <span>{h.duration} min • {h.frequency}</span>
+                                                                        {streak > 0 && <span style={{background:'#FFC145',color:'#0A0E1A',padding:'2px 6px',borderRadius:'4px',fontWeight:'600'}}>🔥 {streak}</span>}
+                                                                        {h.reminder && <span>⏰ {h.reminder}</span>}
+                                                                    </div>
+                                                                </div>
+                                                                <button onClick={() => setEditingHabit({...h, dimId: dim.id})} style={{padding:'6px 10px',border:'none',background:'#1E2740',color:'white',borderRadius:'6px',cursor:'pointer',fontSize:'11px'}}>✏️</button>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </>
+                        )}
+
+                        {tab === 'calendar' && (
+                            <div>
+                                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'16px'}}>
+                                    <h2 style={{fontSize:'22px',fontWeight:'700'}}>Calendar</h2>
+                                    <div style={{display:'flex',gap:'8px',alignItems:'center'}}>
+                                        <button onClick={() => changeMonth(-1)} style={{padding:'8px 16px',border:'none',background:'#151B2E',color:'white',borderRadius:'8px',cursor:'pointer',fontSize:'18px'}}>←</button>
+                                        <div style={{fontSize:'16px',fontWeight:'600',minWidth:'150px',textAlign:'center'}}>
+                                            {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                        </div>
+                                        <button onClick={() => changeMonth(1)} style={{padding:'8px 16px',border:'none',background:'#151B2E',color:'white',borderRadius:'8px',cursor:'pointer',fontSize:'18px'}}>→</button>
+                                        <button onClick={() => setCurrentMonth(new Date())} style={{padding:'8px 16px',border:'none',background:'#151B2E',color:'white',borderRadius:'8px',cursor:'pointer',fontSize:'13px',fontWeight:'600'}}>Today</button>
+                                    </div>
+                                </div>
+
+                                <div style={{background:'#151B2E',borderRadius:'16px',padding:'16px',marginBottom:'16px'}}>
+                                    <div style={{display:'grid',gridTemplateColumns:'repeat(7, 1fr)',gap:'8px',marginBottom:'12px'}}>
+                                        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+                                            <div key={day} style={{textAlign:'center',fontSize:'12px',fontWeight:'600',color:'#8A93B8',padding:'8px'}}>{day}</div>
+                                        ))}
+                                    </div>
+                                    <div style={{display:'grid',gridTemplateColumns:'repeat(7, 1fr)',gap:'8px'}}>
+                                        {getCalendarDays().map((date, index) => {
+                                            const isCurrentMonth = date.getMonth() === currentMonth.getMonth();
+                                            const isToday = date.toDateString() === new Date().toDateString();
+                                            const completions = getCompletionsForDay(date);
+                                            const hasCompletions = completions > 0;
+                                            
+                                            return (
+                                                <div key={index} style={{
+                                                    padding:'12px',
+                                                    background: isToday ? 'linear-gradient(135deg,#00D9B3,#FF6B9D)' : hasCompletions ? '#1E2740' : '#0A0E1A',
+                                                    borderRadius:'8px',
+                                                    textAlign:'center',
+                                                    opacity: isCurrentMonth ? 1 : 0.3,
+                                                    border: isToday ? '2px solid white' : 'none',
+                                                    position:'relative',
+                                                    minHeight:'50px',
+                                                    display:'flex',
+                                                    flexDirection:'column',
+                                                    justifyContent:'center',
+                                                    alignItems:'center'
+                                                }}>
+                                                    <div style={{fontSize:'14px',fontWeight:isToday?'700':'600',marginBottom:'4px'}}>
+                                                        {date.getDate()}
+                                                    </div>
+                                                    {hasCompletions && (
+                                                        <div style={{fontSize:'10px',fontWeight:'700',color:'#00D9B3',background:'#0A0E1A',padding:'2px 6px',borderRadius:'4px'}}>
+                                                            {completions}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                <div style={{background:'#151B2E',borderRadius:'16px',padding:'20px'}}>
+                                    <h3 style={{fontSize:'18px',fontWeight:'700',marginBottom:'12px'}}>📊 Month Summary</h3>
+                                    <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:'12px'}}>
+                                        <div style={{background:'#0A0E1A',padding:'16px',borderRadius:'12px',textAlign:'center'}}>
+                                            <div style={{fontSize:'24px',fontWeight:'700',color:'#00D9B3'}}>
+                                                {history.filter(h => {
+                                                    const d = new Date(h.date);
+                                                    return d.getMonth() === currentMonth.getMonth() && d.getFullYear() === currentMonth.getFullYear();
+                                                }).length}
+                                            </div>
+                                            <div style={{fontSize:'12px',color:'#8A93B8',marginTop:'4px'}}>Total Completions</div>
+                                        </div>
+                                        <div style={{background:'#0A0E1A',padding:'16px',borderRadius:'12px',textAlign:'center'}}>
+                                            <div style={{fontSize:'24px',fontWeight:'700',color:'#FFC145'}}>
+                                                {[...new Set(history.filter(h => {
+                                                    const d = new Date(h.date);
+                                                    return d.getMonth() === currentMonth.getMonth() && d.getFullYear() === currentMonth.getFullYear();
+                                                }).map(h => h.date))].length}
+                                            </div>
+                                            <div style={{fontSize:'12px',color:'#8A93B8',marginTop:'4px'}}>Active Days</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {tab === 'history' && (
+                            <div>
+                                <h2 style={{fontSize:'22px',fontWeight:'700',marginBottom:'16px'}}>History</h2>
+                                {history.length === 0 ? (
+                                    <div style={{background:'#151B2E',padding:'40px',borderRadius:'16px',textAlign:'center'}}>
+                                        <p style={{color:'#8A93B8'}}>No habits completed yet. Start building your streak!</p>
+                                    </div>
+                                ) : (
+                                    history.slice().reverse().slice(0,50).map((h,i) => {
+                                        const habit = dimensions.flatMap(d => d.habits).find(hab => hab.id === h.habitId);
+                                        return (
+                                            <div key={i} style={{background:'#151B2E',padding:'16px',borderRadius:'12px',marginBottom:'12px'}}>
+                                                <div style={{fontSize:'12px',color:'#8A93B8',marginBottom:'4px'}}>{new Date(h.timestamp).toLocaleString()}</div>
+                                                <div style={{fontWeight:'600',marginBottom:'4px'}}>{habit ? habit.name : `Habit #${h.habitId}`}</div>
+                                                {h.note && <div style={{fontSize:'13px',color:'#A0A8C0',fontStyle:'italic',marginTop:'8px',padding:'8px',background:'#0A0E1A',borderRadius:'8px'}}>"{h.note}"</div>}
+                                            </div>
+                                        );
+                                    })
+                                )}
+                            </div>
+                        )}
+
+                        {tab === 'insights' && (
+                            <div>
+                                <h2 style={{fontSize:'22px',fontWeight:'700',marginBottom:'16px'}}>Insights</h2>
+                                
+                                <div style={{background:'#151B2E',padding:'24px',borderRadius:'16px',marginBottom:'16px'}}>
+                                    <h3 style={{fontSize:'18px',fontWeight:'700',marginBottom:'12px'}}>📊 Weekly Goals Progress</h3>
+                                    {dimensions.map(dim => {
+                                        if (!dim.weeklyGoal) return null;
+                                        const progress = getWeeklyProgress(dim);
+                                        const isComplete = progress.current >= progress.goal;
+                                        return (
+                                            <div key={dim.id} style={{marginBottom:'16px'}}>
+                                                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'6px'}}>
+                                                    <div style={{display:'flex',alignItems:'center',gap:'8px'}}>
+                                                        <span style={{fontSize:'20px'}}>{dim.icon}</span>
+                                                        <span style={{fontWeight:'600',fontSize:'14px'}}>{dim.name}</span>
+                                                    </div>
+                                                    <span style={{fontSize:'14px',fontWeight:'700',color:isComplete?'#27AE60':'#8A93B8'}}>
+                                                        {progress.current}/{progress.goal} {isComplete && '✓'}
+                                                    </span>
+                                                </div>
+                                                <div style={{width:'100%',height:'8px',background:'#0A0E1A',borderRadius:'4px',overflow:'hidden'}}>
+                                                    <div style={{width:`${Math.min(progress.percentage, 100)}%`,height:'100%',background:isComplete?'linear-gradient(90deg,#27AE60,#2ECC71)':dim.color || 'linear-gradient(90deg,#00D9B3,#FF6B9D)',transition:'width 0.3s ease'}}></div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                
+                                <div style={{background:'#151B2E',padding:'24px',borderRadius:'16px',marginBottom:'16px'}}>
+                                    <h3 style={{fontSize:'18px',fontWeight:'700',marginBottom:'12px'}}>📊 Overview</h3>
+                                    <p style={{color:'#8A93B8',lineHeight:'1.6',marginBottom:'16px'}}>You've completed {completedToday} habits today. Keep building your momentum!</p>
+                                    
+                                    <div style={{marginTop:'20px'}}>
+                                        <h4 style={{fontSize:'16px',fontWeight:'700',marginBottom:'12px'}}>🔥 Top Streaks</h4>
+                                        {dimensions.flatMap(d => 
+                                            d.habits.map(h => ({
+                                                habit: h,
+                                                streak: calculateStreak(h.id)
+                                            }))
+                                        )
+                                        .sort((a, b) => b.streak - a.streak)
+                                        .slice(0, 5)
+                                        .filter(s => s.streak > 0)
+                                        .map((s, i) => (
+                                            <div key={i} style={{display:'flex',justifyContent:'space-between',padding:'8px 0',borderBottom:'1px solid #1E2740'}}>
+                                                <span style={{color:'#A0A8C0'}}>{s.habit.name}</span>
+                                                <span style={{fontWeight:'700',color:'#FFC145'}}>{s.streak} days</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Note Modal */}
+                    {showNoteModal && (
+                        <div style={{position:'fixed',top:0,left:0,right:0,bottom:0,background:'rgba(0,0,0,0.8)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:999,padding:'20px'}}>
+                            <div style={{background:'#151B2E',borderRadius:'20px',padding:'24px',maxWidth:'500px',width:'100%'}}>
+                                <h3 style={{fontSize:'20px',fontWeight:'700',marginBottom:'16px'}}>Add Note (Optional)</h3>
+                                <textarea 
+                                    value={noteText}
+                                    onChange={(e) => setNoteText(e.target.value)}
+                                    placeholder="How did it go? Any insights?"
+                                    style={{width:'100%',minHeight:'100px',padding:'12px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'12px',color:'white',fontSize:'14px',fontFamily:'Poppins,sans-serif',resize:'vertical'}}
+                                />
+                                <div style={{display:'flex',gap:'12px',marginTop:'16px'}}>
+                                    <button onClick={saveHabitCompletion} style={{flex:1,padding:'12px',border:'none',background:'linear-gradient(135deg,#00D9B3,#FF6B9D)',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Save</button>
+                                    <button onClick={() => {setShowNoteModal(null); setNoteText('');}} style={{flex:1,padding:'12px',border:'none',background:'#1E2740',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Edit Habit Modal */}
+                    {editingHabit && (
+                        <div style={{position:'fixed',top:0,left:0,right:0,bottom:0,background:'rgba(0,0,0,0.8)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:999,padding:'20px',overflow:'auto'}}>
+                            <div style={{background:'#151B2E',borderRadius:'20px',padding:'24px',maxWidth:'500px',width:'100%',maxHeight:'90vh',overflow:'auto'}}>
+                                <h3 style={{fontSize:'20px',fontWeight:'700',marginBottom:'16px'}}>Edit Habit</h3>
+                                <div style={{marginBottom:'12px'}}>
+                                    <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Name</label>
+                                    <input type="text" value={editingHabit.name} onChange={(e) => setEditingHabit({...editingHabit, name: e.target.value})} style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                </div>
+                                <div style={{marginBottom:'12px'}}>
+                                    <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Duration (minutes)</label>
+                                    <input type="number" value={editingHabit.duration} onChange={(e) => setEditingHabit({...editingHabit, duration: parseInt(e.target.value)})} style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                </div>
+                                <div style={{marginBottom:'12px'}}>
+                                    <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Frequency</label>
+                                    <select value={editingHabit.frequency} onChange={(e) => setEditingHabit({...editingHabit, frequency: e.target.value})} style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}}>
+                                        <option value="DAILY">Daily</option>
+                                        <option value="WEEKLY">Weekly</option>
+                                        <option value="MONTHLY">Monthly</option>
+                                    </select>
+                                </div>
+                                <div style={{marginBottom:'12px'}}>
+                                    <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Reminder Time</label>
+                                    <input type="time" value={editingHabit.reminder || ''} onChange={(e) => setEditingHabit({...editingHabit, reminder: e.target.value})} style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                </div>
+                                <div style={{display:'flex',gap:'12px',marginTop:'16px'}}>
+                                    <button onClick={() => updateHabit(editingHabit.dimId, editingHabit.id, editingHabit)} style={{flex:1,padding:'12px',border:'none',background:'linear-gradient(135deg,#00D9B3,#FF6B9D)',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Save</button>
+                                    <button onClick={() => deleteHabit(editingHabit.dimId, editingHabit.id)} style={{padding:'12px 20px',border:'none',background:'#E74C3C',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Delete</button>
+                                    <button onClick={() => setEditingHabit(null)} style={{padding:'12px 20px',border:'none',background:'#1E2740',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Add Habit Modal */}
+                    {showAddHabit && (
+                        <div style={{position:'fixed',top:0,left:0,right:0,bottom:0,background:'rgba(0,0,0,0.8)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:999,padding:'20px'}}>
+                            <div style={{background:'#151B2E',borderRadius:'20px',padding:'24px',maxWidth:'500px',width:'100%'}}>
+                                <h3 style={{fontSize:'20px',fontWeight:'700',marginBottom:'16px'}}>Add New Habit</h3>
+                                <form onSubmit={(e) => {
+                                    e.preventDefault();
+                                    const formData = new FormData(e.target);
+                                    addHabit(showAddHabit, {
+                                        name: formData.get('name'),
+                                        duration: parseInt(formData.get('duration')),
+                                        frequency: formData.get('frequency'),
+                                        reminder: formData.get('reminder') || null
+                                    });
+                                }}>
+                                    <div style={{marginBottom:'12px'}}>
+                                        <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Name</label>
+                                        <input type="text" name="name" required style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                    </div>
+                                    <div style={{marginBottom:'12px'}}>
+                                        <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Duration (minutes)</label>
+                                        <input type="number" name="duration" defaultValue={15} required style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                    </div>
+                                    <div style={{marginBottom:'12px'}}>
+                                        <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Frequency</label>
+                                        <select name="frequency" defaultValue="DAILY" style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}}>
+                                            <option value="DAILY">Daily</option>
+                                            <option value="WEEKLY">Weekly</option>
+                                            <option value="MONTHLY">Monthly</option>
+                                        </select>
+                                    </div>
+                                    <div style={{marginBottom:'12px'}}>
+                                        <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Reminder Time (optional)</label>
+                                        <input type="time" name="reminder" style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                    </div>
+                                    <div style={{display:'flex',gap:'12px',marginTop:'16px'}}>
+                                        <button type="submit" style={{flex:1,padding:'12px',border:'none',background:'linear-gradient(135deg,#00D9B3,#FF6B9D)',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Add Habit</button>
+                                        <button type="button" onClick={() => setShowAddHabit(null)} style={{flex:1,padding:'12px',border:'none',background:'#1E2740',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Cancel</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Edit Dimension Modal */}
+                    {editingDimension && (
+                        <div style={{position:'fixed',top:0,left:0,right:0,bottom:0,background:'rgba(0,0,0,0.8)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:999,padding:'20px'}}>
+                            <div style={{background:'#151B2E',borderRadius:'20px',padding:'24px',maxWidth:'500px',width:'100%'}}>
+                                <h3 style={{fontSize:'20px',fontWeight:'700',marginBottom:'16px'}}>Edit Dimension</h3>
+                                <div style={{marginBottom:'12px'}}>
+                                    <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Name</label>
+                                    <input type="text" value={editingDimension.name} onChange={(e) => setEditingDimension({...editingDimension, name: e.target.value})} style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                </div>
+                                <div style={{marginBottom:'12px'}}>
+                                    <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Icon (emoji)</label>
+                                    <input type="text" value={editingDimension.icon} onChange={(e) => setEditingDimension({...editingDimension, icon: e.target.value})} style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                </div>
+                                <div style={{marginBottom:'12px'}}>
+                                    <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Color</label>
+                                    <div style={{display:'flex',gap:'8px',alignItems:'center'}}>
+                                        <input type="color" value={editingDimension.color || '#00D9B3'} onChange={(e) => setEditingDimension({...editingDimension, color: e.target.value})} style={{width:'60px',height:'40px',padding:'2px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',cursor:'pointer'}} />
+                                        <input type="text" value={editingDimension.color || '#00D9B3'} onChange={(e) => setEditingDimension({...editingDimension, color: e.target.value})} placeholder="#00D9B3" style={{flex:1,padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                    </div>
+                                </div>
+                                <div style={{marginBottom:'12px'}}>
+                                    <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Weekly Goal (habit completions per week)</label>
+                                    <input type="number" value={editingDimension.weeklyGoal || 0} onChange={(e) => setEditingDimension({...editingDimension, weeklyGoal: parseInt(e.target.value)})} min="0" style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                </div>
+                                <div style={{display:'flex',gap:'12px',marginTop:'16px'}}>
+                                    <button onClick={() => updateDimension(editingDimension.id, editingDimension)} style={{flex:1,padding:'12px',border:'none',background:'linear-gradient(135deg,#00D9B3,#FF6B9D)',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Save</button>
+                                    <button onClick={() => deleteDimension(editingDimension.id)} style={{padding:'12px 20px',border:'none',background:'#E74C3C',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Delete</button>
+                                    <button onClick={() => setEditingDimension(null)} style={{padding:'12px 20px',border:'none',background:'#1E2740',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Cancel</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Add Dimension Modal */}
+                    {showAddDimension && (
+                        <div style={{position:'fixed',top:0,left:0,right:0,bottom:0,background:'rgba(0,0,0,0.8)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:999,padding:'20px'}}>
+                            <div style={{background:'#151B2E',borderRadius:'20px',padding:'24px',maxWidth:'500px',width:'100%'}}>
+                                <h3 style={{fontSize:'20px',fontWeight:'700',marginBottom:'16px'}}>Add New Dimension</h3>
+                                <form onSubmit={(e) => {
+                                    e.preventDefault();
+                                    const formData = new FormData(e.target);
+                                    addDimension({
+                                        name: formData.get('name'),
+                                        icon: formData.get('icon') || '⭐',
+                                        color: formData.get('color') || '#00D9B3',
+                                        weeklyGoal: parseInt(formData.get('weeklyGoal')) || 7
+                                    });
+                                }}>
+                                    <div style={{marginBottom:'12px'}}>
+                                        <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Name</label>
+                                        <input type="text" name="name" required style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                    </div>
+                                    <div style={{marginBottom:'12px'}}>
+                                        <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Icon (emoji)</label>
+                                        <input type="text" name="icon" defaultValue="⭐" style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                    </div>
+                                    <div style={{marginBottom:'12px'}}>
+                                        <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Color</label>
+                                        <div style={{display:'flex',gap:'8px',alignItems:'center'}}>
+                                            <input type="color" name="colorPicker" defaultValue="#00D9B3" style={{width:'60px',height:'40px',padding:'2px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',cursor:'pointer'}} onChange={(e) => {document.querySelector('input[name="color"]').value = e.target.value}} />
+                                            <input type="text" name="color" defaultValue="#00D9B3" placeholder="#00D9B3" style={{flex:1,padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} onChange={(e) => {document.querySelector('input[name="colorPicker"]').value = e.target.value}} />
+                                        </div>
+                                    </div>
+                                    <div style={{marginBottom:'12px'}}>
+                                        <label style={{display:'block',fontSize:'12px',color:'#8A93B8',marginBottom:'6px'}}>Weekly Goal (habit completions per week)</label>
+                                        <input type="number" name="weeklyGoal" defaultValue="7" min="0" style={{width:'100%',padding:'10px',background:'#0A0E1A',border:'1px solid #1E2740',borderRadius:'8px',color:'white',fontSize:'14px'}} />
+                                    </div>
+                                    <div style={{display:'flex',gap:'12px',marginTop:'16px'}}>
+                                        <button type="submit" style={{flex:1,padding:'12px',border:'none',background:'linear-gradient(135deg,#00D9B3,#FF6B9D)',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Add Dimension</button>
+                                        <button type="button" onClick={() => setShowAddDimension(false)} style={{flex:1,padding:'12px',border:'none',background:'#1E2740',color:'white',borderRadius:'12px',cursor:'pointer',fontSize:'14px',fontWeight:'600'}}>Cancel</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    <button onClick={() => setShowSettings(!showSettings)} style={{position:'fixed',bottom:'90px',right:'20px',width:'56px',height:'56px',background:'linear-gradient(135deg,#00D9B3,#FF6B9D)',border:'none',borderRadius:'50%',color:'white',fontSize:'24px',cursor:'pointer',boxShadow:'0 4px 20px rgba(0,217,179,0.4)',zIndex:99}}>⚙️</button>
+
+                    {showSettings && (
+                        <div style={{position:'fixed',bottom:'160px',right:'20px',background:'#151B2E',borderRadius:'16px',padding:'12px',boxShadow:'0 10px 40px rgba(0,0,0,0.3)',zIndex:98,minWidth:'200px'}}>
+                            <div onClick={() => {
+                                // Find first habit with a reminder set
+                                let testHabit = null;
+                                for (const dim of dimensions) {
+                                    for (const habit of dim.habits) {
+                                        if (habit.reminder) {
+                                            testHabit = habit;
+                                            break;
+                                        }
+                                    }
+                                    if (testHabit) break;
+                                }
+
+                                if (testHabit) {
+                                    // Play sound
+                                    const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZSA0PVq3m7rlhGAk+ldf0z3osBSh+zPLaizsIGGS57OihUBELTKXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8bllHAU2jtHz0n0vBSaAy/PajDcIF2i56+mjTxEKTqXh8Q==');
+                                    audio.play().catch(e => console.log('Audio play failed:', e));
+
+                                    // Show visual toast
+                                    showToast(`⏰ Time for: ${testHabit.name} (Test)`, testHabit.reminder);
+                                    setShowSettings(false);
+                                } else {
+                                    alert('ℹ️ Please set a reminder time on at least one habit first.');
+                                }
+                            }} style={{padding:'12px 16px',borderRadius:'8px',cursor:'pointer',display:'flex',alignItems:'center',gap:'12px',fontSize:'14px'}}>
+                                <span>⏰</span><span>Test Reminder Now</span>
+                            </div>
+                            <div onClick={() => {
+                                console.log('Current permission:', Notification.permission);
+                                
+                                if (!('Notification' in window)) {
+                                    alert('❌ This browser doesn\'t support notifications.');
+                                    return;
+                                }
+                                
+                                if (Notification.permission === 'default') {
+                                    Notification.requestPermission().then(permission => {
+                                        console.log('New permission:', permission);
+                                        if (permission === 'granted') {
+                                            new Notification('LifeFlow', {
+                                                body: 'Notifications enabled! You\'ll now receive reminders.',
+                                                icon: '💪'
+                                            });
+                                        } else if (permission === 'denied') {
+                                            alert('❌ Notifications denied. To enable in Edge:\n\n1. Click the 🔒 padlock icon in the address bar\n2. Click "Permissions for this site"\n3. Find "Notifications"\n4. Change to "Allow"\n5. Refresh the page (F5)');
+                                        } else {
+                                            alert('❌ Please enable notifications in Edge:\n\n1. Click 🔒 in address bar\n2. Permissions → Notifications → Allow\n3. Refresh page');
+                                        }
+                                    }).catch(error => {
+                                        console.error('Permission request failed:', error);
+                                        alert('❌ Notification request failed. To enable in Edge:\n\n1. Click the 🔒 padlock icon in the address bar\n2. Click "Permissions for this site"\n3. Find "Notifications" and change to "Allow"\n4. Refresh the page (F5)\n\nOR\n\nEdge Settings → Cookies and site permissions → Notifications → Add this file to Allow list');
+                                    });
+                                } else if (Notification.permission === 'granted') {
+                                    try {
+                                        new Notification('LifeFlow Test', {
+                                            body: 'Notifications are working! ✅',
+                                            icon: '💪'
+                                        });
+                                        alert('✅ Check for the notification! It should appear in the bottom-right corner.');
+                                    } catch (error) {
+                                        console.error('Notification failed:', error);
+                                        alert('❌ Failed to show notification. Error: ' + error.message);
+                                    }
+                                } else {
+                                    alert('❌ Notifications blocked in Edge. To enable:\n\n1. Click the 🔒 padlock icon in the address bar\n2. Click "Permissions for this site"\n3. Find "Notifications"\n4. Change from "Block" to "Allow"\n5. Refresh the page (F5)\n\nOR go to:\n\nEdge Settings (⋯ menu) → Cookies and site permissions → Notifications → Manage → Add this file to the Allow list\n\nThen refresh the page.');
+                                }
+                            }} style={{padding:'12px 16px',borderRadius:'8px',cursor:'pointer',display:'flex',alignItems:'center',gap:'12px',fontSize:'14px'}}>
+                                <span>🔔</span><span>Test Notifications</span>
+                            </div>
+                            <div onClick={exportData} style={{padding:'12px 16px',borderRadius:'8px',cursor:'pointer',display:'flex',alignItems:'center',gap:'12px',fontSize:'14px'}}>
+                                <span>📤</span><span>Export Backup</span>
+                            </div>
+                            <div onClick={() => document.getElementById('importFile').click()} style={{padding:'12px 16px',borderRadius:'8px',cursor:'pointer',display:'flex',alignItems:'center',gap:'12px',fontSize:'14px'}}>
+                                <span>📥</span><span>Import Backup</span>
+                            </div>
+                        </div>
+                    )}
+
+                    <input type="file" id="importFile" accept=".json" onChange={importData} style={{display:'none'}} />
+
+                    <div style={{position:'fixed',bottom:0,left:0,right:0,background:'#151B2E',borderTop:'1px solid rgba(255,255,255,0.05)',padding:'16px',display:'flex',justifyContent:'space-around',zIndex:100}}>
+                        <button onClick={() => setTab('habits')} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'6px',padding:'8px 16px',border:'none',background:'transparent',color:tab==='habits'?'#00D9B3':'#8A93B8',cursor:'pointer'}}>
+                            <div style={{fontSize:'24px'}}>✓</div>
+                            <div style={{fontSize:'11px',fontWeight:'600'}}>Habits</div>
+                        </button>
+                        <button onClick={() => setTab('calendar')} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'6px',padding:'8px 16px',border:'none',background:'transparent',color:tab==='calendar'?'#00D9B3':'#8A93B8',cursor:'pointer'}}>
+                            <div style={{fontSize:'24px'}}>📅</div>
+                            <div style={{fontSize:'11px',fontWeight:'600'}}>Calendar</div>
+                        </button>
+                        <button onClick={() => setTab('history')} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'6px',padding:'8px 16px',border:'none',background:'transparent',color:tab==='history'?'#00D9B3':'#8A93B8',cursor:'pointer'}}>
+                            <div style={{fontSize:'24px'}}>📊</div>
+                            <div style={{fontSize:'11px',fontWeight:'600'}}>History</div>
+                        </button>
+                        <button onClick={() => setTab('insights')} style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'6px',padding:'8px 16px',border:'none',background:'transparent',color:tab==='insights'?'#00D9B3':'#8A93B8',cursor:'pointer'}}>
+                            <div style={{fontSize:'24px'}}>🎯</div>
+                            <div style={{fontSize:'11px',fontWeight:'600'}}>Insights</div>
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => {
+                ReactDOM.render(<App />, document.getElementById('root'));
+            });
+        } else {
+            ReactDOM.render(<App />, document.getElementById('root'));
+        }
+    </script>
+</body>
+</html>
